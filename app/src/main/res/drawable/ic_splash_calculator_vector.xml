@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group
+        android:name="calc_body"
+        android:pivotX="54"
+        android:pivotY="54">
+
+        <!-- Retro pixel stars around the pocket unit -->
+        <path
+            android:fillColor="#6C6DA6"
+            android:pathData="M21,26h2v2h-2zM84,24h2v2h-2zM87,52h2v2h-2zM20,66h2v2h-2zM83,76h2v2h-2z" />
+
+        <!-- Drop shadow -->
+        <path
+            android:fillColor="#111226"
+            android:pathData="M33,26h46v60h-46z" />
+
+        <!-- Outer matte black hardware frame -->
+        <path
+            android:fillColor="#15161B"
+            android:pathData="M31,24h46v60h-46z" />
+
+        <!-- Warm 80s cream calculator body -->
+        <path
+            android:fillColor="#E6E1D3"
+            android:pathData="M34,27h40v54h-40z" />
+
+        <!-- Subtle right/bottom beveled shadow -->
+        <path
+            android:fillColor="#BFB8A6"
+            android:pathData="M71,27h3v54h-3zM34,78h40v3h-40z" />
+
+        <!-- 80s 4-band rainbow accent stripe -->
+        <path
+            android:fillColor="#FF2A5F"
+            android:pathData="M36,27h9v3h-9z" />
+        <path
+            android:fillColor="#FF7A00"
+            android:pathData="M45,27h9v3h-9z" />
+        <path
+            android:fillColor="#FFD500"
+            android:pathData="M54,27h9v3h-9z" />
+        <path
+            android:fillColor="#00D4FF"
+            android:pathData="M63,27h9v3h-9z" />
+
+        <!-- Dark recessed VFD display bezel -->
+        <path
+            android:fillColor="#171820"
+            android:pathData="M36,33h36v16h-36z" />
+
+        <!-- Deep phosphor green VFD glass -->
+        <path
+            android:fillColor="#0B3B18"
+            android:pathData="M38,35h32v12h-32z" />
+
+        <!-- Glowing lime-green '80' VFD digits -->
+        <group
+            android:name="vfd_digits"
+            android:pivotX="58"
+            android:pivotY="41">
+            <!-- Digit '8' -->
+            <path
+                android:fillColor="#39FF14"
+                android:pathData="M49,36h7v10h-7z" />
+            <path
+                android:fillColor="#0B3B18"
+                android:pathData="M51,38h3v2h-3zM51,42h3v2h-3z" />
+            <!-- Digit '0' -->
+            <path
+                android:fillColor="#39FF14"
+                android:pathData="M59,36h7v10h-7z" />
+            <path
+                android:fillColor="#0B3B18"
+                android:pathData="M61,38h3v6h-3z" />
+        </group>
+
+        <!-- Row 1 keys: AC/DEL orange-red, ops charcoal -->
+        <path
+            android:fillColor="#E0532C"
+            android:pathData="M36,52h7v3h-7zM45,52h7v3h-7z" />
+        <path
+            android:fillColor="#9B3216"
+            android:pathData="M36,55h7v2h-7zM45,55h7v2h-7z" />
+        <path
+            android:fillColor="#4E525C"
+            android:pathData="M54,52h7v3h-7zM63,52h7v3h-7z" />
+        <path
+            android:fillColor="#2D3038"
+            android:pathData="M54,55h7v2h-7zM63,55h7v2h-7z" />
+
+        <!-- Row 2 keys: cream digits + charcoal operator -->
+        <path
+            android:fillColor="#F4F1E8"
+            android:pathData="M36,59h7v3h-7zM45,59h7v3h-7zM54,59h7v3h-7z" />
+        <path
+            android:fillColor="#B2AA99"
+            android:pathData="M36,62h7v2h-7zM45,62h7v2h-7zM54,62h7v2h-7z" />
+        <path
+            android:fillColor="#4E525C"
+            android:pathData="M63,59h7v3h-7z" />
+        <path
+            android:fillColor="#2D3038"
+            android:pathData="M63,62h7v2h-7z" />
+
+        <!-- Row 3 keys: cream digits + charcoal operator -->
+        <path
+            android:fillColor="#F4F1E8"
+            android:pathData="M36,66h7v3h-7zM45,66h7v3h-7zM54,66h7v3h-7z" />
+        <path
+            android:fillColor="#B2AA99"
+            android:pathData="M36,69h7v2h-7zM45,69h7v2h-7zM54,69h7v2h-7z" />
+        <path
+            android:fillColor="#4E525C"
+            android:pathData="M63,66h7v3h-7z" />
+        <path
+            android:fillColor="#2D3038"
+            android:pathData="M63,69h7v2h-7z" />
+
+        <!-- Row 4 keys: cream digits + amber equals -->
+        <path
+            android:fillColor="#F4F1E8"
+            android:pathData="M36,73h7v3h-7zM45,73h7v3h-7zM54,73h7v3h-7z" />
+        <path
+            android:fillColor="#B2AA99"
+            android:pathData="M36,76h7v2h-7zM45,76h7v2h-7zM54,76h7v2h-7z" />
+        <path
+            android:fillColor="#F0B12B"
+            android:pathData="M63,73h7v3h-7z" />
+        <path
+            android:fillColor="#A8700C"
+            android:pathData="M63,76h7v2h-7z" />
+    </group>
+</vector>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_splash_calculator_vector">
+
+    <target
+        android:name="calc_body"
+        android:animation="@animator/splash_case_snap" />
+
+    <target
+        android:name="vfd_digits"
+        android:animation="@animator/splash_vfd_glow" />
+</animated-vector>

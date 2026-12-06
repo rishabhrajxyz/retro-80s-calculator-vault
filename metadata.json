@@ -1,0 +1,6 @@
+{
+  "name": "Retro-80s Calculator",
+  "description": "80s retro electronic calculator with glowing VFD display, tactile mechanical keys, and electric piano synth audio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
