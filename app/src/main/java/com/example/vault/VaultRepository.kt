@@ -25,6 +25,10 @@ data class VaultHeader(
   val recoverySalt: ByteArray?,
   val recoveryWrappedMasterKey: ByteArray?,
   val keystoreWrappedMasterKey: ByteArray?,
+  val biometricWrappedMasterKey: ByteArray? = null,
+  val biometricEnabled: Boolean = false,
+  val flipToLockEnabled: Boolean = true,
+  val shakeToLockEnabled: Boolean = true,
   val requirePassword: Boolean,
   val usingDefaultPassword: Boolean,
   val failedAttempts: Int,
@@ -35,6 +39,9 @@ data class VaultHeader(
 ) {
   val hasRecoveryKey: Boolean
     get() = recoverySalt != null && recoveryWrappedMasterKey != null
+
+  val canUseBiometricUnlock: Boolean
+    get() = biometricEnabled && biometricWrappedMasterKey != null
 }
 
 data class VaultCatalog(
@@ -331,6 +338,49 @@ class VaultRepository(private val context: Context) {
       runCatching {
         val header = ensureInitialized().getOrThrow()
         val updated = header.copy(autoLockMs = timeout.durationMs)
+        writeHeaderLocked(updated)
+        updated
+      }
+    }
+
+  fun saveBiometricWrappedKey(wrappedBlob: ByteArray): Result<VaultHeader> =
+    synchronized(lock) {
+      runCatching {
+        val header = ensureInitialized().getOrThrow()
+        val updated =
+          header.copy(
+            biometricWrappedMasterKey = wrappedBlob.copyOf(),
+            biometricEnabled = true,
+          )
+        writeHeaderLocked(updated)
+        updated
+      }
+    }
+
+  fun disableBiometricUnlock(): Result<VaultHeader> =
+    synchronized(lock) {
+      runCatching {
+        VaultBiometricHelper.deleteBiometricKey()
+        val header = ensureInitialized().getOrThrow()
+        val updated =
+          header.copy(
+            biometricWrappedMasterKey = null,
+            biometricEnabled = false,
+          )
+        writeHeaderLocked(updated)
+        updated
+      }
+    }
+
+  fun updateMotionLockSettings(flipEnabled: Boolean, shakeEnabled: Boolean): Result<VaultHeader> =
+    synchronized(lock) {
+      runCatching {
+        val header = ensureInitialized().getOrThrow()
+        val updated =
+          header.copy(
+            flipToLockEnabled = flipEnabled,
+            shakeToLockEnabled = shakeEnabled,
+          )
         writeHeaderLocked(updated)
         updated
       }
@@ -791,6 +841,11 @@ class VaultRepository(private val context: Context) {
         json.optString("recoveryWrappedMasterKeyB64", "").takeIf { it.isNotEmpty() }?.let(::decodeB64),
       keystoreWrappedMasterKey =
         json.optString("keystoreWrappedMasterKeyB64", "").takeIf { it.isNotEmpty() }?.let(::decodeB64),
+      biometricWrappedMasterKey =
+        json.optString("biometricWrappedMasterKeyB64", "").takeIf { it.isNotEmpty() }?.let(::decodeB64),
+      biometricEnabled = json.optBoolean("biometricEnabled", false),
+      flipToLockEnabled = json.optBoolean("flipToLockEnabled", true),
+      shakeToLockEnabled = json.optBoolean("shakeToLockEnabled", true),
       requirePassword = json.optBoolean("requirePassword", true),
       usingDefaultPassword = json.optBoolean("usingDefaultPassword", true),
       failedAttempts = json.optInt("failedAttempts", 0),
@@ -821,6 +876,12 @@ class VaultRepository(private val context: Context) {
         if (header.keystoreWrappedMasterKey != null) {
           put("keystoreWrappedMasterKeyB64", encodeB64(header.keystoreWrappedMasterKey))
         }
+        if (header.biometricWrappedMasterKey != null && header.biometricEnabled) {
+          put("biometricWrappedMasterKeyB64", encodeB64(header.biometricWrappedMasterKey))
+        }
+        put("biometricEnabled", header.biometricEnabled)
+        put("flipToLockEnabled", header.flipToLockEnabled)
+        put("shakeToLockEnabled", header.shakeToLockEnabled)
         put("requirePassword", header.requirePassword)
         put("usingDefaultPassword", header.usingDefaultPassword)
         put("failedAttempts", header.failedAttempts)

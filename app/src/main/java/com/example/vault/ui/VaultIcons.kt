@@ -320,6 +320,35 @@ object VaultIcons {
     }
   }
 
+  val Fingerprint: ImageVector by lazy {
+    icon24("Fingerprint") {
+      path(
+        stroke = SolidColor(Color.White),
+        strokeLineWidth = 1.7f,
+        strokeLineCap = StrokeCap.Round,
+      ) {
+        moveTo(12f, 11f)
+        verticalLineTo(15.5f)
+        moveTo(9f, 11.5f)
+        curveTo(9f, 9.8f, 10.3f, 8.5f, 12f, 8.5f)
+        curveTo(13.7f, 8.5f, 15f, 9.8f, 15f, 11.5f)
+        verticalLineTo(15f)
+        curveTo(15f, 16.8f, 14.3f, 18.4f, 13.2f, 19.6f)
+        moveTo(6.5f, 12.5f)
+        verticalLineTo(11.5f)
+        curveTo(6.5f, 8.5f, 9f, 6f, 12f, 6f)
+        curveTo(15f, 6f, 17.5f, 8.5f, 17.5f, 11.5f)
+        verticalLineTo(14.5f)
+        curveTo(17.5f, 16.5f, 17f, 18.2f, 16f, 19.8f)
+        moveTo(9.2f, 15.2f)
+        curveTo(9.2f, 17.2f, 8.6f, 18.8f, 7.6f, 20f)
+        moveTo(5f, 7.5f)
+        curveTo(6.6f, 5f, 9.1f, 3.5f, 12f, 3.5f)
+        curveTo(14.9f, 3.5f, 17.4f, 5f, 19f, 7.5f)
+      }
+    }
+  }
+
   fun forSection(type: VaultSectionIcon): ImageVector =
     when (type) {
       VaultSectionIcon.PHOTOS -> Photo

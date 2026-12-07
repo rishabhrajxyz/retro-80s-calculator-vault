@@ -8,10 +8,13 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import com.example.vault.VaultDefaults
+import com.example.vault.VaultMotionLockDetector
 import com.example.vault.VaultScreenPhase
 import com.example.vault.VaultSubScreen
 import com.example.vault.VaultUiState
@@ -28,6 +31,32 @@ fun VaultRootOverlay(
   vaultViewModel: VaultViewModel,
   modifier: Modifier = Modifier,
 ) {
+  val context = LocalContext.current
+
+  DisposableEffect(
+    uiState.phase,
+    uiState.flipToLockEnabled,
+    uiState.shakeToLockEnabled,
+  ) {
+    val active =
+      uiState.phase == VaultScreenPhase.UNLOCKED &&
+        (uiState.flipToLockEnabled || uiState.shakeToLockEnabled)
+    val detector =
+      if (active) {
+        VaultMotionLockDetector(
+          context = context,
+          flipEnabled = uiState.flipToLockEnabled,
+          shakeEnabled = uiState.shakeToLockEnabled,
+          onLockTriggered = { vaultViewModel.lockVault() },
+        ).also { it.start() }
+      } else {
+        null
+      }
+    onDispose {
+      detector?.stop()
+    }
+  }
+
   AnimatedVisibility(
     visible = uiState.isVisible,
     enter = fadeIn(animationSpec = tween(180)),
@@ -66,8 +95,10 @@ fun VaultRootOverlay(
           VaultPasscodeScreen(
             isVerifying = uiState.isVerifyingPasscode,
             hasRecoveryKey = uiState.hasRecoveryKey,
+            biometricEnabled = uiState.biometricEnabled,
             errorMessage = uiState.errorMessage,
             onSubmit = { code -> vaultViewModel.submitPasscode(code) },
+            onBiometricUnlock = { vaultViewModel.promptBiometricUnlock(context) },
             onRecover = { key, newPwd, confirmPwd ->
               vaultViewModel.recoverWithKey(key, newPwd, confirmPwd)
             },
@@ -114,6 +145,15 @@ fun VaultRootOverlay(
                 onLock = { vaultViewModel.lockVault() },
                 onChangePassword = { cur, next, conf -> vaultViewModel.changePassword(cur, next, conf) },
                 onSetRequirePassword = { enabled -> vaultViewModel.setRequirePassword(enabled) },
+                onToggleBiometric = { enabled ->
+                  if (enabled) {
+                    vaultViewModel.enableBiometricUnlock(context)
+                  } else {
+                    vaultViewModel.disableBiometricUnlock()
+                  }
+                },
+                onToggleFlipToLock = { enabled -> vaultViewModel.setFlipToLock(enabled) },
+                onToggleShakeToLock = { enabled -> vaultViewModel.setShakeToLock(enabled) },
                 onUpdateTrigger = { a, op, b -> vaultViewModel.updateTriggerConfig(a, op, b) },
                 onGenerateRecoveryKey = { vaultViewModel.generateRecoveryKey() },
                 onDismissRecoveryKey = { vaultViewModel.dismissOneTimeRecoveryKey() },

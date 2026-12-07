@@ -53,10 +53,13 @@ class MainActivity : ComponentActivity() {
       }
     }
     setContent {
-      Rasio80Theme {
-        val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-        val vaultUiState by vaultViewModel.uiState.collectAsStateWithLifecycle()
+      val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+      val vaultUiState by vaultViewModel.uiState.collectAsStateWithLifecycle()
 
+      Rasio80Theme(
+        displayTheme = uiState.displayTheme,
+        hapticsEnabled = uiState.hapticsEnabled,
+      ) {
         LaunchedEffect(vaultUiState.isVisible) {
           if (vaultUiState.isVisible) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -97,6 +100,8 @@ class MainActivity : ComponentActivity() {
                     uiState = uiState,
                     onKeyPress = { key -> viewModel.onKeyPress(key) },
                     onToggleSound = { viewModel.onToggleSound() },
+                    onToggleHaptics = { viewModel.onToggleHaptics() },
+                    onCycleDisplayTheme = { viewModel.onCycleDisplayTheme() },
                     onCycleSoundEffect = { viewModel.onCycleSoundEffect() },
                     onRecallLastResult = { viewModel.onRecallLastResult() },
                     onOpenHistory = { viewModel.onOpenHistory() },

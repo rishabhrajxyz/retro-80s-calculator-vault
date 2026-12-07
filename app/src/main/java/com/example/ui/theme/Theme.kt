@@ -1,5 +1,7 @@
 package com.example.ui.theme
 
+import android.view.HapticFeedbackConstants
+import android.view.View
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -26,17 +28,36 @@ private val RetroColorScheme =
   )
 
 val LocalRetroColors = staticCompositionLocalOf { DefaultRetroColors }
+val LocalHapticsEnabled = staticCompositionLocalOf { true }
+
+fun View.performRetroHaptic(
+  enabled: Boolean,
+  feedbackConstant: Int = HapticFeedbackConstants.KEYBOARD_TAP,
+) {
+  if (enabled) {
+    performHapticFeedback(feedbackConstant)
+  }
+}
 
 object Rasio80Theme {
   val colors: RetroColors
     @Composable @ReadOnlyComposable get() = LocalRetroColors.current
+
+  val hapticsEnabled: Boolean
+    @Composable @ReadOnlyComposable get() = LocalHapticsEnabled.current
 }
 
 @Composable
 fun Rasio80Theme(
+  displayTheme: RetroDisplayTheme = RetroDisplayTheme.VFD_GREEN,
+  hapticsEnabled: Boolean = true,
   content: @Composable () -> Unit,
 ) {
-  CompositionLocalProvider(LocalRetroColors provides DefaultRetroColors) {
+  val activeColors = retroColorsFor(displayTheme)
+  CompositionLocalProvider(
+    LocalRetroColors provides activeColors,
+    LocalHapticsEnabled provides hapticsEnabled,
+  ) {
     MaterialTheme(
       colorScheme = RetroColorScheme,
       typography = RetroTypography,

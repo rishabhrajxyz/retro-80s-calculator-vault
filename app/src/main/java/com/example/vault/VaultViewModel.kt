@@ -1,6 +1,7 @@
 package com.example.vault
 
 import android.app.Application
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -32,6 +33,10 @@ data class VaultUiState(
   val sortOrder: VaultSortOrder = VaultSortOrder.DESC,
   val selectedFileIds: Set<String> = emptySet(),
   val requirePassword: Boolean = true,
+  val biometricEnabled: Boolean = false,
+  val biometricAvailability: BiometricAvailability = BiometricAvailability.UNAVAILABLE,
+  val flipToLockEnabled: Boolean = true,
+  val shakeToLockEnabled: Boolean = true,
   val usingDefaultPassword: Boolean = true,
   val hasRecoveryKey: Boolean = false,
   val triggerConfig: VaultTriggerConfig = VaultTriggerConfig(),
@@ -86,12 +91,17 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
   init {
     viewModelScope.launch(Dispatchers.IO) {
       val header = repository.getHeaderOrDefault()
+      val bioAvail = VaultBiometricHelper.checkAvailability(getApplication())
       cachedTrigger = header.trigger
       cachedRequirePassword = header.requirePassword
       _uiState.update {
         it.copy(
           triggerConfig = header.trigger,
           requirePassword = header.requirePassword,
+          biometricEnabled = header.canUseBiometricUnlock && bioAvail == BiometricAvailability.AVAILABLE,
+          biometricAvailability = bioAvail,
+          flipToLockEnabled = header.flipToLockEnabled,
+          shakeToLockEnabled = header.shakeToLockEnabled,
           usingDefaultPassword = header.usingDefaultPassword,
           hasRecoveryKey = header.hasRecoveryKey,
           autoLockTimeout = VaultAutoLockTimeout.fromDurationMs(header.autoLockMs),
@@ -131,6 +141,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
       }
 
       if (header.requirePassword) {
+        val bioAvail = VaultBiometricHelper.checkAvailability(getApplication())
         _uiState.update {
           it.copy(
             phase = VaultScreenPhase.PASSCODE_GATE,
@@ -138,6 +149,8 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             errorMessage = null,
             statusMessage = null,
             hasRecoveryKey = header.hasRecoveryKey,
+            biometricAvailability = bioAvail,
+            biometricEnabled = header.canUseBiometricUnlock && bioAvail == BiometricAvailability.AVAILABLE,
           )
         }
       } else {
@@ -239,6 +252,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     cachedTrigger = header.trigger
     cachedRequirePassword = header.requirePassword
     val timeout = VaultAutoLockTimeout.fromDurationMs(header.autoLockMs)
+    val bioAvail = VaultBiometricHelper.checkAvailability(getApplication())
 
     _uiState.update {
       it.copy(
@@ -253,6 +267,10 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         searchQuery = "",
         selectedFileIds = emptySet(),
         requirePassword = header.requirePassword,
+        biometricEnabled = header.canUseBiometricUnlock && bioAvail == BiometricAvailability.AVAILABLE,
+        biometricAvailability = bioAvail,
+        flipToLockEnabled = header.flipToLockEnabled,
+        shakeToLockEnabled = header.shakeToLockEnabled,
         usingDefaultPassword = header.usingDefaultPassword,
         hasRecoveryKey = header.hasRecoveryKey,
         triggerConfig = header.trigger,
@@ -345,10 +363,12 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     onUserInteraction()
     viewModelScope.launch(Dispatchers.IO) {
       val info = repository.getStorageInfo(_uiState.value.files.size)
+      val bioAvail = VaultBiometricHelper.checkAvailability(getApplication())
       _uiState.update {
         it.copy(
           subScreen = VaultSubScreen.SETTINGS,
           storageInfo = info,
+          biometricAvailability = bioAvail,
           selectedFileIds = emptySet(),
           activeViewerItem = null,
           isEditingNewNote = false,
@@ -811,6 +831,126 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
       repository.updateAutoLockTimeout(timeout).onSuccess {
         _uiState.update { it.copy(autoLockTimeout = timeout, statusMessage = "Auto-lock set to ${timeout.label}.") }
         resetInactivityTimer(timeout)
+      }
+    }
+  }
+
+  fun setFlipToLock(enabled: Boolean) {
+    onUserInteraction()
+    val shake = _uiState.value.shakeToLockEnabled
+    viewModelScope.launch(Dispatchers.IO) {
+      repository.updateMotionLockSettings(flipEnabled = enabled, shakeEnabled = shake).onSuccess {
+        _uiState.update {
+          it.copy(
+            flipToLockEnabled = enabled,
+            statusMessage =
+              if (enabled) "Flip face-down instant lock enabled." else "Flip face-down lock disabled.",
+          )
+        }
+      }
+    }
+  }
+
+  fun setShakeToLock(enabled: Boolean) {
+    onUserInteraction()
+    val flip = _uiState.value.flipToLockEnabled
+    viewModelScope.launch(Dispatchers.IO) {
+      repository.updateMotionLockSettings(flipEnabled = flip, shakeEnabled = enabled).onSuccess {
+        _uiState.update {
+          it.copy(
+            shakeToLockEnabled = enabled,
+            statusMessage =
+              if (enabled) "Shake-to-lock enabled." else "Shake-to-lock disabled.",
+          )
+        }
+      }
+    }
+  }
+
+  fun enableBiometricUnlock(activityContext: Context) {
+    val mk = masterKey ?: return
+    onUserInteraction()
+    val availability = VaultBiometricHelper.checkAvailability(activityContext)
+    if (availability != BiometricAvailability.AVAILABLE) {
+      val msg =
+        if (availability == BiometricAvailability.NOT_ENROLLED) {
+          "No fingerprint or strong biometric enrolled in Android Settings."
+        } else {
+          "Biometric hardware is not available on this device."
+        }
+      _uiState.update { it.copy(biometricAvailability = availability, errorMessage = msg) }
+      return
+    }
+
+    VaultBiometricHelper.promptEnrollMasterKey(
+      context = activityContext,
+      masterKey = mk,
+      onSuccess = { wrappedBlob ->
+        viewModelScope.launch(Dispatchers.IO) {
+          repository.saveBiometricWrappedKey(wrappedBlob).onSuccess {
+            _uiState.update {
+              it.copy(
+                biometricEnabled = true,
+                biometricAvailability = BiometricAvailability.AVAILABLE,
+                statusMessage = "Biometric unlock enabled.",
+                errorMessage = null,
+              )
+            }
+          }.onFailure { err ->
+            _uiState.update { it.copy(errorMessage = err.message ?: "Failed to save biometric key.") }
+          }
+        }
+      },
+      onError = { errMsg ->
+        _uiState.update { it.copy(errorMessage = errMsg) }
+      },
+    )
+  }
+
+  fun disableBiometricUnlock() {
+    onUserInteraction()
+    viewModelScope.launch(Dispatchers.IO) {
+      repository.disableBiometricUnlock().onSuccess {
+        _uiState.update {
+          it.copy(
+            biometricEnabled = false,
+            statusMessage = "Biometric unlock disabled.",
+            errorMessage = null,
+          )
+        }
+      }
+    }
+  }
+
+  fun promptBiometricUnlock(activityContext: Context) {
+    if (_uiState.value.phase != VaultScreenPhase.PASSCODE_GATE || _uiState.value.isVerifyingPasscode) {
+      return
+    }
+    viewModelScope.launch(Dispatchers.IO) {
+      val header = repository.ensureInitialized().getOrNull() ?: return@launch
+      val wrapped = header.biometricWrappedMasterKey
+      if (!header.biometricEnabled || wrapped == null) return@launch
+      if (repository.getLockoutRemainingMs() > 0L) return@launch
+
+      withContext(Dispatchers.Main) {
+        VaultBiometricHelper.promptUnlockMasterKey(
+          context = activityContext,
+          wrappedBlob = wrapped,
+          onSuccess = { unwrappedKey ->
+            viewModelScope.launch(Dispatchers.IO) {
+              enterUnlockedVault(unwrappedKey, header)
+            }
+          },
+          onFallbackToPin = {
+            // Stay quietly on numeric keypad so user can enter passcode
+          },
+          onInvalidated = {
+            viewModelScope.launch(Dispatchers.IO) {
+              repository.disableBiometricUnlock()
+              _uiState.update { it.copy(biometricEnabled = false) }
+            }
+          },
+        )
       }
     }
   }

@@ -4,11 +4,15 @@ import com.example.calculator.CalcKey
 import com.example.calculator.CalcOperator
 import com.example.calculator.CalculatorState
 import com.example.calculator.RetroCalculatorEngine
+import com.example.ui.theme.RetroDisplayTheme
+import com.example.vault.MotionLockEvaluator
+import com.example.vault.MotionLockReason
 import com.example.vault.VaultCrypto
 import com.example.vault.VaultTriggerConfig
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -149,5 +153,51 @@ class VaultSecurityAndTriggerTest {
 
     val recovered = VaultCrypto.decryptAesGcm(recKek, wrapped)
     assertArrayEquals(masterKey, recovered)
+  }
+
+  @Test
+  fun motionLockDetectsFaceDownFlipOnlyAfterFaceUpAndHold() {
+    val evaluator = MotionLockEvaluator(flipEnabled = true, shakeEnabled = false)
+
+    // Starting already face-down must NOT falsely trigger
+    assertNull(evaluator.onSample(0f, 0f, -9.8f, 1000L))
+    assertNull(evaluator.onSample(0f, 0f, -9.8f, 1500L))
+
+    // Phone held face-up, then flipped face-down and held for >= 280ms
+    assertNull(evaluator.onSample(0f, 0f, 9.5f, 2000L))
+    assertNull(evaluator.onSample(0f, 0f, -8.5f, 2100L))
+    assertNull(evaluator.onSample(0f, 0f, -8.8f, 2300L))
+    assertEquals(
+      MotionLockReason.FLIP_FACE_DOWN,
+      evaluator.onSample(0f, 0f, -9.1f, 2400L),
+    )
+  }
+
+  @Test
+  fun motionLockDetectsShakeWithTwoBriskPeaks() {
+    val evaluator = MotionLockEvaluator(flipEnabled = false, shakeEnabled = true)
+
+    // Normal gravity does not trigger
+    assertNull(evaluator.onSample(0f, 0f, 9.8f, 1000L))
+    // First ~2.5g peak
+    assertNull(evaluator.onSample(25f, 0f, 0f, 1200L))
+    // Second ~2.5g peak within 650ms window after >= 120ms debounce triggers lock
+    assertEquals(
+      MotionLockReason.SHAKE,
+      evaluator.onSample(-25f, 0f, 0f, 1400L),
+    )
+  }
+
+  @Test
+  fun displayThemeCyclesAllFourThemesAndRestoresById() {
+    assertEquals(RetroDisplayTheme.AMBER_CRT, RetroDisplayTheme.VFD_GREEN.next())
+    assertEquals(RetroDisplayTheme.CYAN_VFD, RetroDisplayTheme.AMBER_CRT.next())
+    assertEquals(RetroDisplayTheme.RETRO_LCD, RetroDisplayTheme.CYAN_VFD.next())
+    assertEquals(RetroDisplayTheme.VFD_GREEN, RetroDisplayTheme.RETRO_LCD.next())
+
+    RetroDisplayTheme.entries.forEach { theme ->
+      assertEquals(theme, RetroDisplayTheme.fromId(theme.id))
+    }
+    assertEquals(RetroDisplayTheme.VFD_GREEN, RetroDisplayTheme.fromId(999))
   }
 }

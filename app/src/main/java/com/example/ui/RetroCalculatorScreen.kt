@@ -75,6 +75,7 @@ import com.example.ui.layout.RetroWindowMetrics
 import com.example.ui.theme.OrbitronFontFamily
 import com.example.ui.theme.Rasio80Theme
 import com.example.ui.theme.ShareTechMonoFontFamily
+import com.example.ui.theme.performRetroHaptic
 
 internal val PORTRAIT_KEYPAD_ROWS: List<List<CalcKey>> =
   listOf(
@@ -115,6 +116,8 @@ fun RetroCalculatorScreen(
   uiState: CalculatorUiState,
   onKeyPress: (CalcKey) -> Unit,
   onToggleSound: () -> Unit,
+  onToggleHaptics: () -> Unit,
+  onCycleDisplayTheme: () -> Unit,
   onCycleSoundEffect: () -> Unit,
   onRecallLastResult: () -> Unit,
   onOpenHistory: () -> Unit,
@@ -145,6 +148,8 @@ fun RetroCalculatorScreen(
             metrics = metrics,
             onKeyPress = onKeyPress,
             onToggleSound = onToggleSound,
+            onToggleHaptics = onToggleHaptics,
+            onCycleDisplayTheme = onCycleDisplayTheme,
             onCycleSoundEffect = onCycleSoundEffect,
             onRecallLastResult = onRecallLastResult,
             onOpenHistory = onOpenHistory,
@@ -164,6 +169,8 @@ fun RetroCalculatorScreen(
             compactHeight = metrics.isCompactHeight,
             onKeyPress = onKeyPress,
             onToggleSound = onToggleSound,
+            onToggleHaptics = onToggleHaptics,
+            onCycleDisplayTheme = onCycleDisplayTheme,
             onCycleSoundEffect = onCycleSoundEffect,
             onRecallLastResult = onRecallLastResult,
             onOpenHistory = onOpenHistory,
@@ -182,6 +189,8 @@ fun RetroCalculatorScreen(
             uiState = uiState,
             onKeyPress = onKeyPress,
             onToggleSound = onToggleSound,
+            onToggleHaptics = onToggleHaptics,
+            onCycleDisplayTheme = onCycleDisplayTheme,
             onCycleSoundEffect = onCycleSoundEffect,
             onRecallLastResult = onRecallLastResult,
             onOpenHistory = onOpenHistory,
@@ -270,6 +279,8 @@ private fun PortraitCalculatorBody(
   uiState: CalculatorUiState,
   onKeyPress: (CalcKey) -> Unit,
   onToggleSound: () -> Unit,
+  onToggleHaptics: () -> Unit,
+  onCycleDisplayTheme: () -> Unit,
   onCycleSoundEffect: () -> Unit,
   onRecallLastResult: () -> Unit,
   onOpenHistory: () -> Unit,
@@ -294,8 +305,10 @@ private fun PortraitCalculatorBody(
     Column(modifier = Modifier.fillMaxWidth()) {
       BrandHeaderRow(
         soundEnabled = uiState.soundEnabled,
+        hapticsEnabled = uiState.hapticsEnabled,
         pulseMode = uiState.pulseMode,
         onToggleSound = onToggleSound,
+        onToggleHaptics = onToggleHaptics,
       )
       Spacer(modifier = Modifier.height(if (isScientific) 6.dp else 8.dp))
       RetroRainbowStripe()
@@ -315,9 +328,11 @@ private fun PortraitCalculatorBody(
         activeOperator = uiState.calculator.operator,
         hasError = uiState.calculator.hasError,
         activeSoundEffect = uiState.soundEffect,
+        displayTheme = uiState.displayTheme,
         angleMode = if (isScientific) uiState.calculator.angleMode else null,
         onRecallLastResult = onRecallLastResult,
         onCycleSoundEffect = onCycleSoundEffect,
+        onCycleDisplayTheme = onCycleDisplayTheme,
         screenHeight = vfdHeight,
       )
     }
@@ -382,6 +397,8 @@ private fun LandscapeScientificBody(
   compactHeight: Boolean,
   onKeyPress: (CalcKey) -> Unit,
   onToggleSound: () -> Unit,
+  onToggleHaptics: () -> Unit,
+  onCycleDisplayTheme: () -> Unit,
   onCycleSoundEffect: () -> Unit,
   onRecallLastResult: () -> Unit,
   onOpenHistory: () -> Unit,
@@ -390,6 +407,7 @@ private fun LandscapeScientificBody(
   modifier: Modifier = Modifier,
 ) {
   val colors = Rasio80Theme.colors
+  val hapticsEnabled = Rasio80Theme.hapticsEnabled
   val view = LocalView.current
   val uriHandler = LocalUriHandler.current
   val instagramUrl = stringResource(R.string.brand_instagram_url)
@@ -402,6 +420,8 @@ private fun LandscapeScientificBody(
     )
   val soundToggleCd =
     stringResource(if (uiState.soundEnabled) R.string.cd_toggle_sound_on else R.string.cd_toggle_sound_off)
+  val hapticToggleCd =
+    stringResource(if (uiState.hapticsEnabled) R.string.cd_toggle_haptics_on else R.string.cd_toggle_haptics_off)
 
   val sciRows =
     if (uiState.calculator.isSecondFunctions) SCIENTIFIC_SECONDARY_ROWS else SCIENTIFIC_PRIMARY_ROWS
@@ -432,7 +452,7 @@ private fun LandscapeScientificBody(
               .clickable(
                 role = Role.Button,
                 onClick = {
-                  view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                  view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
                   runCatching { uriHandler.openUri(instagramUrl) }
                 },
               )
@@ -472,7 +492,7 @@ private fun LandscapeScientificBody(
           contentDesc = historyCd,
           tag = "history_button",
           onClick = {
-            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
             onOpenHistory()
           },
           icon = { RetroClockIcon(tint = colors.brandInk, modifier = Modifier.size(14.dp)) },
@@ -485,7 +505,7 @@ private fun LandscapeScientificBody(
           tag = "scientific_mode_toggle",
           active = uiState.isScientificMode,
           onClick = {
-            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
             onToggleScientificMode()
           },
           icon = {
@@ -507,11 +527,47 @@ private fun LandscapeScientificBody(
           contentDesc = converterCd,
           tag = "unit_converter_button",
           onClick = {
-            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
             onOpenConverter()
           },
           icon = { RetroRulerIcon(tint = colors.brandInk, modifier = Modifier.size(14.dp)) },
         )
+
+        // Tactile Haptics LED Toggle
+        Row(
+          modifier =
+            Modifier
+              .clip(RoundedCornerShape(5.dp))
+              .background(colors.toggleBg)
+              .border(width = 1.dp, color = colors.toggleBorder, shape = RoundedCornerShape(5.dp))
+              .testTag("haptic_toggle_button")
+              .semantics { contentDescription = hapticToggleCd }
+              .clickable(
+                role = Role.Switch,
+                onClick = {
+                  if (!uiState.hapticsEnabled) {
+                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                  }
+                  onToggleHaptics()
+                },
+              )
+              .padding(horizontal = 7.dp, vertical = 4.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+          Box(
+            modifier =
+              Modifier
+                .size(7.dp)
+                .clip(CircleShape)
+                .background(if (uiState.hapticsEnabled) colors.ledOn else colors.ledOff),
+          )
+          Text(
+            text = stringResource(if (uiState.hapticsEnabled) R.string.haptic_on else R.string.haptic_off),
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.toggleText,
+          )
+        }
 
         // Beep LED Toggle
         Row(
@@ -525,7 +581,7 @@ private fun LandscapeScientificBody(
               .clickable(
                 role = Role.Switch,
                 onClick = {
-                  view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                  view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
                   onToggleSound()
                 },
               )
@@ -559,9 +615,11 @@ private fun LandscapeScientificBody(
       activeOperator = uiState.calculator.operator,
       hasError = uiState.calculator.hasError,
       activeSoundEffect = uiState.soundEffect,
+      displayTheme = uiState.displayTheme,
       angleMode = if (uiState.isScientificMode) uiState.calculator.angleMode else null,
       onRecallLastResult = onRecallLastResult,
       onCycleSoundEffect = onCycleSoundEffect,
+      onCycleDisplayTheme = onCycleDisplayTheme,
       screenHeight = if (compactHeight) 74.dp else 104.dp,
     )
 
@@ -666,8 +724,10 @@ private fun CompactUtilityChip(
 @Composable
 private fun BrandHeaderRow(
   soundEnabled: Boolean,
+  hapticsEnabled: Boolean,
   pulseMode: PulseWaveMode,
   onToggleSound: () -> Unit,
+  onToggleHaptics: () -> Unit,
 ) {
   val colors = Rasio80Theme.colors
   val view = LocalView.current
@@ -676,6 +736,8 @@ private fun BrandHeaderRow(
   val instagramLinkCd = stringResource(R.string.cd_brand_instagram_link)
   val soundToggleCd =
     stringResource(if (soundEnabled) R.string.cd_toggle_sound_on else R.string.cd_toggle_sound_off)
+  val hapticToggleCd =
+    stringResource(if (hapticsEnabled) R.string.cd_toggle_haptics_on else R.string.cd_toggle_haptics_off)
 
   Row(
     modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
@@ -695,7 +757,7 @@ private fun BrandHeaderRow(
             .clickable(
               role = Role.Button,
               onClick = {
-                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
                 runCatching { uriHandler.openUri(instagramUrl) }
               },
             )
@@ -758,48 +820,100 @@ private fun BrandHeaderRow(
         isPoweredOn = soundEnabled,
       )
 
-      Box(
-        modifier =
-          Modifier
-            .minimumInteractiveComponentSize()
-            .testTag("sound_toggle_button")
-            .semantics { contentDescription = soundToggleCd }
-            .clickable(
-              role = Role.Switch,
-              onClick = {
-                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                onToggleSound()
-              },
-            ),
-        contentAlignment = Alignment.CenterEnd,
+      Row(
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically,
       ) {
-        Row(
+        Box(
           modifier =
             Modifier
-              .clip(RoundedCornerShape(5.dp))
-              .background(colors.toggleBg)
-              .border(width = 1.dp, color = colors.toggleBorder, shape = RoundedCornerShape(5.dp))
-              .padding(horizontal = 8.dp, vertical = 4.dp),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(6.dp),
+              .minimumInteractiveComponentSize()
+              .testTag("haptic_toggle_button")
+              .semantics { contentDescription = hapticToggleCd }
+              .clickable(
+                role = Role.Switch,
+                onClick = {
+                  if (!hapticsEnabled) {
+                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                  }
+                  onToggleHaptics()
+                },
+              ),
+          contentAlignment = Alignment.CenterEnd,
         ) {
-          Box(
+          Row(
             modifier =
               Modifier
-                .size(8.dp)
-                .drawBehind {
-                  if (soundEnabled) {
-                    drawCircle(color = colors.ledOnGlow, radius = size.minDimension * 0.9f)
+                .clip(RoundedCornerShape(5.dp))
+                .background(colors.toggleBg)
+                .border(width = 1.dp, color = colors.toggleBorder, shape = RoundedCornerShape(5.dp))
+                .padding(horizontal = 6.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+          ) {
+            Box(
+              modifier =
+                Modifier
+                  .size(7.dp)
+                  .drawBehind {
+                    if (hapticsEnabled) {
+                      drawCircle(color = colors.ledOnGlow, radius = size.minDimension * 0.9f)
+                    }
                   }
-                }
-                .clip(CircleShape)
-                .background(if (soundEnabled) colors.ledOn else colors.ledOff),
-          )
-          Text(
-            text = stringResource(if (soundEnabled) R.string.beep_on else R.string.beep_off),
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.toggleText,
-          )
+                  .clip(CircleShape)
+                  .background(if (hapticsEnabled) colors.ledOn else colors.ledOff),
+            )
+            Text(
+              text = stringResource(if (hapticsEnabled) R.string.haptic_on else R.string.haptic_off),
+              style = MaterialTheme.typography.labelSmall,
+              color = colors.toggleText,
+            )
+          }
+        }
+
+        Box(
+          modifier =
+            Modifier
+              .minimumInteractiveComponentSize()
+              .testTag("sound_toggle_button")
+              .semantics { contentDescription = soundToggleCd }
+              .clickable(
+                role = Role.Switch,
+                onClick = {
+                  view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
+                  onToggleSound()
+                },
+              ),
+          contentAlignment = Alignment.CenterEnd,
+        ) {
+          Row(
+            modifier =
+              Modifier
+                .clip(RoundedCornerShape(5.dp))
+                .background(colors.toggleBg)
+                .border(width = 1.dp, color = colors.toggleBorder, shape = RoundedCornerShape(5.dp))
+                .padding(horizontal = 7.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+          ) {
+            Box(
+              modifier =
+                Modifier
+                  .size(7.dp)
+                  .drawBehind {
+                    if (soundEnabled) {
+                      drawCircle(color = colors.ledOnGlow, radius = size.minDimension * 0.9f)
+                    }
+                  }
+                  .clip(CircleShape)
+                  .background(if (soundEnabled) colors.ledOn else colors.ledOff),
+            )
+            Text(
+              text = stringResource(if (soundEnabled) R.string.beep_on else R.string.beep_off),
+              style = MaterialTheme.typography.labelSmall,
+              color = colors.toggleText,
+            )
+          }
         }
       }
     }

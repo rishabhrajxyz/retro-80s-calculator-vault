@@ -65,4 +65,10 @@
     <string name="hardware_cover_model_stamp">MODEL SL-007 • SOLID STATE</string>
     <string name="cd_hardware_opening">Opening pocket calculator cover</string>
     <string name="cd_hardware_closing">Closing pocket calculator cover</string>
+    <string name="haptic_on">VIB: ON</string>
+    <string name="haptic_off">VIB: OFF</string>
+    <string name="cd_toggle_haptics_on">Tactile haptic vibration is on. Tap to turn off.</string>
+    <string name="cd_toggle_haptics_off">Tactile haptic vibration is off. Tap to turn on.</string>
+    <string name="display_theme_badge">DISP • %1$s</string>
+    <string name="cd_cycle_display_theme">Active 80s display theme %1$s. Tap to switch to next retro display theme.</string>
 </resources>

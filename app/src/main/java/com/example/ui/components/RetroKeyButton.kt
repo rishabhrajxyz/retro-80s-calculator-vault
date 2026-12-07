@@ -45,6 +45,7 @@ import com.example.calculator.KeyVariant
 import com.example.ui.layout.KeyScale
 import com.example.ui.theme.OrbitronFontFamily
 import com.example.ui.theme.Rasio80Theme
+import com.example.ui.theme.performRetroHaptic
 
 @Composable
 fun RetroKeyButton(
@@ -71,6 +72,7 @@ fun RetroKeyButton(
     }
 
   val view = LocalView.current
+  val hapticsEnabled = Rasio80Theme.hapticsEnabled
   val interactionSource = remember { MutableInteractionSource() }
   val isFingerPressed by interactionSource.collectIsPressedAsState()
   val isHovered by interactionSource.collectIsHoveredAsState()
@@ -163,7 +165,7 @@ fun RetroKeyButton(
             indication = ripple(bounded = true),
             role = Role.Button,
             onClick = {
-              view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+              view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
               onClick()
             },
           ),

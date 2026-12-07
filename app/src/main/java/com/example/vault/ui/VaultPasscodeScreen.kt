@@ -1,5 +1,6 @@
 package com.example.vault.ui
 
+import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,6 +35,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +51,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.theme.Rasio80Theme
+import com.example.ui.theme.performRetroHaptic
 
 /**
  * Plain, minimal numeric keypad screen shown after the secret calculation trigger.
@@ -57,14 +62,24 @@ import androidx.compose.ui.unit.sp
 fun VaultPasscodeScreen(
   isVerifying: Boolean,
   hasRecoveryKey: Boolean,
+  biometricEnabled: Boolean,
   errorMessage: String?,
   onSubmit: (String) -> Unit,
+  onBiometricUnlock: () -> Unit,
   onRecover: (recoveryKey: String, newPwd: String, confirmPwd: String) -> Unit,
   onCancel: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   var digits by remember { mutableStateOf("") }
   var showRecoveryDialog by remember { mutableStateOf(false) }
+  val hapticsEnabled = Rasio80Theme.hapticsEnabled
+  val view = LocalView.current
+
+  LaunchedEffect(biometricEnabled) {
+    if (biometricEnabled && !isVerifying) {
+      onBiometricUnlock()
+    }
+  }
 
   Box(
     modifier =
@@ -76,7 +91,7 @@ fun VaultPasscodeScreen(
         .testTag("vault_passcode_screen"),
     contentAlignment = Alignment.Center,
   ) {
-    // Discreet top bar: close (back to calculator) + optional key icon if recovery key is configured
+    // Discreet top bar: close (back to calculator) + optional biometric & key icons
     Row(
       modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter),
       horizontalArrangement = Arrangement.SpaceBetween,
@@ -92,16 +107,33 @@ fun VaultPasscodeScreen(
           tint = VaultPalette.TextSecondary,
         )
       }
-      if (hasRecoveryKey) {
-        IconButton(
-          onClick = { showRecoveryDialog = true },
-          modifier = Modifier.testTag("passcode_recovery_button"),
-        ) {
-          Icon(
-            imageVector = VaultIcons.Key,
-            contentDescription = "Recovery access",
-            tint = VaultPalette.TextMuted,
-          )
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        if (biometricEnabled) {
+          IconButton(
+            onClick = {
+              view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
+              onBiometricUnlock()
+            },
+            modifier = Modifier.testTag("passcode_biometric_button"),
+          ) {
+            Icon(
+              imageVector = VaultIcons.Fingerprint,
+              contentDescription = "Verify with biometric",
+              tint = VaultPalette.Accent,
+            )
+          }
+        }
+        if (hasRecoveryKey) {
+          IconButton(
+            onClick = { showRecoveryDialog = true },
+            modifier = Modifier.testTag("passcode_recovery_button"),
+          ) {
+            Icon(
+              imageVector = VaultIcons.Key,
+              contentDescription = "Recovery access",
+              tint = VaultPalette.TextMuted,
+            )
+          }
         }
       }
     }
@@ -193,7 +225,10 @@ fun VaultPasscodeScreen(
                 label = num,
                 enabled = !isVerifying && digits.length < 16,
                 tag = "passcode_key_$num",
-                onClick = { digits += num },
+                onClick = {
+                  view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
+                  digits += num
+                },
               )
             }
           }
@@ -215,7 +250,10 @@ fun VaultPasscodeScreen(
                 .clickable(
                   enabled = !isVerifying && digits.isNotEmpty(),
                   role = Role.Button,
-                  onClick = { digits = digits.dropLast(1) },
+                  onClick = {
+                    view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
+                    digits = digits.dropLast(1)
+                  },
                 ),
             contentAlignment = Alignment.Center,
           ) {
@@ -230,7 +268,10 @@ fun VaultPasscodeScreen(
             label = "0",
             enabled = !isVerifying && digits.length < 16,
             tag = "passcode_key_0",
-            onClick = { digits += "0" },
+            onClick = {
+              view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
+              digits += "0"
+            },
           )
 
           Box(
@@ -251,6 +292,7 @@ fun VaultPasscodeScreen(
                   enabled = digits.length >= 3 && !isVerifying,
                   role = Role.Button,
                   onClick = {
+                    view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
                     val entered = digits
                     digits = ""
                     onSubmit(entered)

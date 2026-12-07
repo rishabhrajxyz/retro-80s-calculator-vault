@@ -75,6 +75,7 @@ import com.example.ui.layout.RetroWindowMetrics
 import com.example.ui.theme.OrbitronFontFamily
 import com.example.ui.theme.Rasio80Theme
 import com.example.ui.theme.Vt323FontFamily
+import com.example.ui.theme.performRetroHaptic
 
 private val CONVERTER_KEYPAD_ROWS: List<List<CalcKey>> =
   listOf(
@@ -220,6 +221,7 @@ private fun ConverterTopBar(
   isTablet: Boolean,
 ) {
   val colors = Rasio80Theme.colors
+  val hapticsEnabled = Rasio80Theme.hapticsEnabled
   val view = LocalView.current
 
   Row(
@@ -230,7 +232,7 @@ private fun ConverterTopBar(
     Row(verticalAlignment = Alignment.CenterVertically) {
       IconButton(
         onClick = {
-          view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+          view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
           onBack()
         },
         modifier = Modifier.testTag("converter_back_button"),
@@ -274,6 +276,7 @@ private fun CategoryTabStrip(
   onSelect: (ConverterCategory) -> Unit,
 ) {
   val colors = Rasio80Theme.colors
+  val hapticsEnabled = Rasio80Theme.hapticsEnabled
   val view = LocalView.current
 
   LazyRow(
@@ -316,7 +319,7 @@ private fun CategoryTabStrip(
               indication = null,
               role = Role.Tab,
               onClick = {
-                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
                 onSelect(category)
               },
             )
@@ -414,6 +417,7 @@ private fun StandardUnitsVfdContent(
   onSelectField: (ConverterField) -> Unit,
 ) {
   val colors = Rasio80Theme.colors
+  val hapticsEnabled = Rasio80Theme.hapticsEnabled
   val view = LocalView.current
 
   Column(
@@ -475,7 +479,7 @@ private fun StandardUnitsVfdContent(
               .clickable(
                 role = Role.Button,
                 onClick = {
-                  view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                  view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
                   onSelectToUnit(row.unit)
                 },
               )
@@ -524,6 +528,7 @@ private fun UnitEditableSlot(
   onClickSlot: () -> Unit,
 ) {
   val colors = Rasio80Theme.colors
+  val hapticsEnabled = Rasio80Theme.hapticsEnabled
   val view = LocalView.current
   var menuExpanded by remember { mutableStateOf(false) }
 
@@ -545,7 +550,7 @@ private fun UnitEditableSlot(
             .clickable(
               role = Role.DropdownList,
               onClick = {
-                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
                 menuExpanded = true
               },
             )

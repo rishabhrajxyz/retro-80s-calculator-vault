@@ -60,6 +60,7 @@ import com.example.ui.layout.RetroWindowMetrics
 import com.example.ui.theme.OrbitronFontFamily
 import com.example.ui.theme.Rasio80Theme
 import com.example.ui.theme.ShareTechMonoFontFamily
+import com.example.ui.theme.performRetroHaptic
 
 /**
  * Full-width tablet calculator deck used across both tablet portrait
@@ -72,6 +73,8 @@ internal fun TabletCalculatorBody(
   metrics: RetroWindowMetrics,
   onKeyPress: (CalcKey) -> Unit,
   onToggleSound: () -> Unit,
+  onToggleHaptics: () -> Unit,
+  onCycleDisplayTheme: () -> Unit,
   onCycleSoundEffect: () -> Unit,
   onRecallLastResult: () -> Unit,
   onOpenHistory: () -> Unit,
@@ -106,6 +109,7 @@ internal fun TabletCalculatorBody(
       uiState = uiState,
       isExpandedWidth = isExpandedWidth,
       onToggleSound = onToggleSound,
+      onToggleHaptics = onToggleHaptics,
       onOpenHistory = onOpenHistory,
       onOpenConverter = onOpenConverter,
       onToggleScientificMode = onToggleScientificMode,
@@ -120,9 +124,11 @@ internal fun TabletCalculatorBody(
       activeOperator = uiState.calculator.operator,
       hasError = uiState.calculator.hasError,
       activeSoundEffect = uiState.soundEffect,
+      displayTheme = uiState.displayTheme,
       angleMode = if (isScientific) uiState.calculator.angleMode else null,
       onRecallLastResult = onRecallLastResult,
       onCycleSoundEffect = onCycleSoundEffect,
+      onCycleDisplayTheme = onCycleDisplayTheme,
       screenHeight = vfdHeight,
       isTablet = true,
     )
@@ -186,11 +192,13 @@ private fun TabletBrandHeaderRow(
   uiState: CalculatorUiState,
   isExpandedWidth: Boolean,
   onToggleSound: () -> Unit,
+  onToggleHaptics: () -> Unit,
   onOpenHistory: () -> Unit,
   onOpenConverter: () -> Unit,
   onToggleScientificMode: () -> Unit,
 ) {
   val colors = Rasio80Theme.colors
+  val hapticsEnabled = Rasio80Theme.hapticsEnabled
   val view = LocalView.current
   val uriHandler = LocalUriHandler.current
   val instagramUrl = stringResource(R.string.brand_instagram_url)
@@ -203,6 +211,8 @@ private fun TabletBrandHeaderRow(
     )
   val soundToggleCd =
     stringResource(if (uiState.soundEnabled) R.string.cd_toggle_sound_on else R.string.cd_toggle_sound_off)
+  val hapticToggleCd =
+    stringResource(if (uiState.hapticsEnabled) R.string.cd_toggle_haptics_on else R.string.cd_toggle_haptics_off)
 
   Row(
     modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
@@ -229,7 +239,7 @@ private fun TabletBrandHeaderRow(
               indication = null,
               role = Role.Button,
               onClick = {
-                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
                 runCatching { uriHandler.openUri(instagramUrl) }
               },
             )
@@ -307,7 +317,7 @@ private fun TabletBrandHeaderRow(
           contentDesc = historyCd,
           tag = "history_button",
           onClick = {
-            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
             onOpenHistory()
           },
           icon = { RetroClockIcon(tint = colors.brandInk, modifier = Modifier.size(16.dp)) },
@@ -319,7 +329,7 @@ private fun TabletBrandHeaderRow(
           active = uiState.isScientificMode,
           role = Role.Switch,
           onClick = {
-            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
             onToggleScientificMode()
           },
           icon = {
@@ -334,16 +344,32 @@ private fun TabletBrandHeaderRow(
           contentDesc = converterCd,
           tag = "unit_converter_button",
           onClick = {
-            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
             onOpenConverter()
           },
           icon = { RetroRulerIcon(tint = colors.brandInk, modifier = Modifier.size(16.dp)) },
         )
-        TabletBeepToggle(
-          soundEnabled = uiState.soundEnabled,
-          contentDesc = soundToggleCd,
+        TabletLedSwitch(
+          enabled = uiState.hapticsEnabled,
+          labelOn = stringResource(R.string.haptic_on),
+          labelOff = stringResource(R.string.haptic_off),
+          contentDesc = hapticToggleCd,
+          tag = "haptic_toggle_button",
           onToggle = {
-            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            if (!uiState.hapticsEnabled) {
+              view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            }
+            onToggleHaptics()
+          },
+        )
+        TabletLedSwitch(
+          enabled = uiState.soundEnabled,
+          labelOn = stringResource(R.string.beep_on),
+          labelOff = stringResource(R.string.beep_off),
+          contentDesc = soundToggleCd,
+          tag = "sound_toggle_button",
+          onToggle = {
+            view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
             onToggleSound()
           },
         )
@@ -364,11 +390,27 @@ private fun TabletBrandHeaderRow(
             width = 144.dp,
             height = 36.dp,
           )
-          TabletBeepToggle(
-            soundEnabled = uiState.soundEnabled,
-            contentDesc = soundToggleCd,
+          TabletLedSwitch(
+            enabled = uiState.hapticsEnabled,
+            labelOn = stringResource(R.string.haptic_on),
+            labelOff = stringResource(R.string.haptic_off),
+            contentDesc = hapticToggleCd,
+            tag = "haptic_toggle_button",
             onToggle = {
-              view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+              if (!uiState.hapticsEnabled) {
+                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+              }
+              onToggleHaptics()
+            },
+          )
+          TabletLedSwitch(
+            enabled = uiState.soundEnabled,
+            labelOn = stringResource(R.string.beep_on),
+            labelOff = stringResource(R.string.beep_off),
+            contentDesc = soundToggleCd,
+            tag = "sound_toggle_button",
+            onToggle = {
+              view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
               onToggleSound()
             },
           )
@@ -382,7 +424,7 @@ private fun TabletBrandHeaderRow(
             contentDesc = historyCd,
             tag = "history_button",
             onClick = {
-              view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+              view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
               onOpenHistory()
             },
             icon = { RetroClockIcon(tint = colors.brandInk, modifier = Modifier.size(15.dp)) },
@@ -394,7 +436,7 @@ private fun TabletBrandHeaderRow(
             active = uiState.isScientificMode,
             role = Role.Switch,
             onClick = {
-              view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+              view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
               onToggleScientificMode()
             },
             icon = {
@@ -409,7 +451,7 @@ private fun TabletBrandHeaderRow(
             contentDesc = converterCd,
             tag = "unit_converter_button",
             onClick = {
-              view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+              view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
               onOpenConverter()
             },
             icon = { RetroRulerIcon(tint = colors.brandInk, modifier = Modifier.size(15.dp)) },
@@ -495,9 +537,12 @@ private fun TabletHeaderChip(
 }
 
 @Composable
-private fun TabletBeepToggle(
-  soundEnabled: Boolean,
+private fun TabletLedSwitch(
+  enabled: Boolean,
+  labelOn: String,
+  labelOff: String,
   contentDesc: String,
+  tag: String,
   onToggle: () -> Unit,
 ) {
   val colors = Rasio80Theme.colors
@@ -509,7 +554,7 @@ private fun TabletBeepToggle(
     modifier =
       Modifier
         .minimumInteractiveComponentSize()
-        .testTag("sound_toggle_button")
+        .testTag(tag)
         .semantics { contentDescription = contentDesc }
         .hoverable(interactionSource = interactionSource)
         .clickable(
@@ -530,7 +575,7 @@ private fun TabletBeepToggle(
             color = if (isHovered) colors.brandInk else colors.toggleBorder,
             shape = shape,
           )
-          .padding(horizontal = 11.dp, vertical = 7.dp),
+          .padding(horizontal = 10.dp, vertical = 7.dp),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -539,15 +584,15 @@ private fun TabletBeepToggle(
           Modifier
             .size(9.dp)
             .drawBehind {
-              if (soundEnabled) {
+              if (enabled) {
                 drawCircle(color = colors.ledOnGlow, radius = size.minDimension * 0.9f)
               }
             }
             .clip(CircleShape)
-            .background(if (soundEnabled) colors.ledOn else colors.ledOff),
+            .background(if (enabled) colors.ledOn else colors.ledOff),
       )
       Text(
-        text = stringResource(if (soundEnabled) R.string.beep_on else R.string.beep_off),
+        text = if (enabled) labelOn else labelOff,
         style = MaterialTheme.typography.labelMedium,
         color = colors.toggleText,
       )

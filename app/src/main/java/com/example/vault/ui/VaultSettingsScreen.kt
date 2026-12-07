@@ -59,7 +59,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material3.HorizontalDivider
 import com.example.calculator.CalcOperator
+import com.example.vault.BiometricAvailability
 import com.example.vault.VaultAutoLockTimeout
 import com.example.vault.VaultUiState
 
@@ -71,6 +73,9 @@ fun VaultSettingsScreen(
   onLock: () -> Unit,
   onChangePassword: (current: String, next: String, confirm: String) -> Unit,
   onSetRequirePassword: (Boolean) -> Unit,
+  onToggleBiometric: (Boolean) -> Unit,
+  onToggleFlipToLock: (Boolean) -> Unit,
+  onToggleShakeToLock: (Boolean) -> Unit,
   onUpdateTrigger: (first: String, op: CalcOperator, second: String) -> Unit,
   onGenerateRecoveryKey: () -> Unit,
   onDismissRecoveryKey: () -> Unit,
@@ -299,6 +304,53 @@ fun VaultSettingsScreen(
             modifier = Modifier.testTag("require_password_switch"),
           )
         }
+
+        HorizontalDivider(color = VaultPalette.Border.copy(alpha = 0.6f))
+
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(
+              text = "Fingerprint / Biometric unlock",
+              color = VaultPalette.TextPrimary,
+              fontSize = 14.sp,
+              fontWeight = FontWeight.Medium,
+            )
+            val bioSubtitle =
+              when {
+                !uiState.requirePassword -> "Enable passcode protection above to use biometric unlock."
+                uiState.biometricAvailability == BiometricAvailability.NOT_ENROLLED ->
+                  "Enroll a fingerprint or strong biometric in Android Settings first."
+                uiState.biometricAvailability == BiometricAvailability.UNAVAILABLE ->
+                  "Strong biometric hardware is unavailable on this device."
+                uiState.biometricEnabled ->
+                  "Enabled: hardware-backed biometric unlock after the secret trigger."
+                else ->
+                  "Optional: unlock quickly with your fingerprint alongside your numeric passcode."
+              }
+            Text(
+              text = bioSubtitle,
+              color = VaultPalette.TextSecondary,
+              fontSize = 12.sp,
+            )
+          }
+          Switch(
+            checked = uiState.biometricEnabled,
+            enabled =
+              uiState.requirePassword &&
+                (uiState.biometricEnabled || uiState.biometricAvailability == BiometricAvailability.AVAILABLE),
+            onCheckedChange = { checked -> onToggleBiometric(checked) },
+            colors =
+              SwitchDefaults.colors(
+                checkedThumbColor = VaultPalette.Background,
+                checkedTrackColor = VaultPalette.Accent,
+              ),
+            modifier = Modifier.testTag("biometric_unlock_switch"),
+          )
+        }
       }
 
       // 3. Change Password Card
@@ -426,6 +478,71 @@ fun VaultSettingsScreen(
               )
             }
           }
+        }
+      }
+
+      // 5b. Instant Panic Lock (Flip / Shake)
+      SettingsSectionCard(title = "Instant Motion Lock") {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(
+              text = "Flip face-down to lock",
+              color = VaultPalette.TextPrimary,
+              fontSize = 14.sp,
+              fontWeight = FontWeight.Medium,
+            )
+            Text(
+              text = "Turning the phone face-down immediately locks Vault back to the calculator.",
+              color = VaultPalette.TextSecondary,
+              fontSize = 12.sp,
+            )
+          }
+          Switch(
+            checked = uiState.flipToLockEnabled,
+            onCheckedChange = onToggleFlipToLock,
+            colors =
+              SwitchDefaults.colors(
+                checkedThumbColor = VaultPalette.Background,
+                checkedTrackColor = VaultPalette.Accent,
+              ),
+            modifier = Modifier.testTag("flip_to_lock_switch"),
+          )
+        }
+
+        HorizontalDivider(color = VaultPalette.Border.copy(alpha = 0.6f))
+
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(
+              text = "Shake phone to lock",
+              color = VaultPalette.TextPrimary,
+              fontSize = 14.sp,
+              fontWeight = FontWeight.Medium,
+            )
+            Text(
+              text = "A quick firm shake immediately locks Vault and wipes keys from memory.",
+              color = VaultPalette.TextSecondary,
+              fontSize = 12.sp,
+            )
+          }
+          Switch(
+            checked = uiState.shakeToLockEnabled,
+            onCheckedChange = onToggleShakeToLock,
+            colors =
+              SwitchDefaults.colors(
+                checkedThumbColor = VaultPalette.Background,
+                checkedTrackColor = VaultPalette.Accent,
+              ),
+            modifier = Modifier.testTag("shake_to_lock_switch"),
+          )
         }
       }
 

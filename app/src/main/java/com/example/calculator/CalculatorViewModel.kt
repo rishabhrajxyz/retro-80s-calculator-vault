@@ -14,6 +14,7 @@ import com.example.converter.MeasurementUnit
 import com.example.converter.TipField
 import com.example.converter.UnitConverterEngine
 import com.example.converter.UnitConverterState
+import com.example.ui.theme.RetroDisplayTheme
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -59,6 +60,8 @@ data class CalculatorUiState(
   val calculator: CalculatorState = CalculatorState(),
   val converter: UnitConverterState = UnitConverterState(),
   val soundEnabled: Boolean = true,
+  val hapticsEnabled: Boolean = true,
+  val displayTheme: RetroDisplayTheme = RetroDisplayTheme.VFD_GREEN,
   val soundEffect: RetroSoundEffect = RetroSoundEffect.PIANO_80S,
   val pulseMode: PulseWaveMode = PulseWaveMode.IDLE_BLUE,
   val hardwarePressedKey: CalcKey? = null,
@@ -85,6 +88,8 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     MutableStateFlow(
       CalculatorUiState(
         soundEnabled = prefs.getBoolean(KEY_SOUND_ENABLED, true),
+        hapticsEnabled = prefs.getBoolean(KEY_HAPTICS_ENABLED, true),
+        displayTheme = RetroDisplayTheme.fromId(prefs.getInt(KEY_DISPLAY_THEME_ID, 0)),
         soundEffect = initialEffect,
       )
     )
@@ -282,6 +287,20 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
     }
   }
 
+  fun onToggleHaptics() {
+    val nextEnabled = !_uiState.value.hapticsEnabled
+    prefs.edit().putBoolean(KEY_HAPTICS_ENABLED, nextEnabled).apply()
+    _uiState.update { it.copy(hapticsEnabled = nextEnabled) }
+    playIfEnabled(CalcKey.FIVE)
+  }
+
+  fun onCycleDisplayTheme() {
+    val nextTheme = _uiState.value.displayTheme.next()
+    prefs.edit().putInt(KEY_DISPLAY_THEME_ID, nextTheme.id).apply()
+    _uiState.update { it.copy(displayTheme = nextTheme) }
+    playIfEnabled(CalcKey.EIGHT)
+  }
+
   // --- Unit Converter Actions ---
 
   fun onSelectConverterCategory(category: ConverterCategory) {
@@ -424,6 +443,8 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
   companion object {
     private const val PREFS_NAME = "rasio80_prefs"
     private const val KEY_SOUND_ENABLED = "sound_enabled"
+    private const val KEY_HAPTICS_ENABLED = "haptics_enabled"
+    private const val KEY_DISPLAY_THEME_ID = "display_theme_id"
     private const val KEY_SOUND_EFFECT_INDEX = "sound_effect_index"
     private const val PULSE_IDLE_TIMEOUT_MS = 3_000L
     const val THALA_LEAD_IN_DELAY_MS = 2_000L

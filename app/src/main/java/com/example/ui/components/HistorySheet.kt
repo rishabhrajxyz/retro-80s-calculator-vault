@@ -50,6 +50,7 @@ import com.example.R
 import com.example.calculator.HistoryEntry
 import com.example.ui.theme.Rasio80Theme
 import com.example.ui.theme.Vt323FontFamily
+import com.example.ui.theme.performRetroHaptic
 
 @Composable
 fun RetroHistoryOverlay(
@@ -62,6 +63,7 @@ fun RetroHistoryOverlay(
   BackHandler(onBack = onDismiss)
 
   val colors = Rasio80Theme.colors
+  val hapticsEnabled = Rasio80Theme.hapticsEnabled
   val view = LocalView.current
   val cardShape = RoundedCornerShape(if (isTablet) 22.dp else 18.dp)
   val screenShape = RoundedCornerShape(if (isTablet) 12.dp else 10.dp)
@@ -120,7 +122,7 @@ fun RetroHistoryOverlay(
                   .clickable(
                     role = Role.Button,
                     onClick = {
-                      view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                      view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
                       onClearHistory()
                     },
                   ),
@@ -141,7 +143,7 @@ fun RetroHistoryOverlay(
 
           IconButton(
             onClick = {
-              view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+              view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
               onDismiss()
             },
             modifier = Modifier.testTag("history_close_button"),
@@ -215,7 +217,7 @@ fun RetroHistoryOverlay(
                       .clickable(
                         role = Role.Button,
                         onClick = {
-                          view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                          view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
                           onSelectEntry(entry)
                         },
                       )

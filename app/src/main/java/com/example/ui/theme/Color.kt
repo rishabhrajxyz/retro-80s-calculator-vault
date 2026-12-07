@@ -186,3 +186,109 @@ val DefaultRetroColors =
     pulseRedCore = Color(0xFFFF4D6D),
     pulseRedGlow = Color(0xFFFF1744),
   )
+
+enum class RetroDisplayTheme(
+  val id: Int,
+  val shortLabel: String,
+  val displayName: String,
+  val previewDot: Color,
+) {
+  VFD_GREEN(
+    id = 0,
+    shortLabel = "VFD",
+    displayName = "80s Green VFD",
+    previewDot = Color(0xFF39FF14),
+  ),
+  AMBER_CRT(
+    id = 1,
+    shortLabel = "AMBER",
+    displayName = "Amber CRT",
+    previewDot = Color(0xFFFFB000),
+  ),
+  CYAN_VFD(
+    id = 2,
+    shortLabel = "CYAN",
+    displayName = "Cyber Cyan VFD",
+    previewDot = Color(0xFF00F0FF),
+  ),
+  RETRO_LCD(
+    id = 3,
+    shortLabel = "LCD",
+    displayName = "Vintage Olive LCD",
+    previewDot = Color(0xFF9CAF72),
+  );
+
+  fun next(): RetroDisplayTheme = entries[(ordinal + 1) % entries.size]
+
+  companion object {
+    fun fromId(id: Int): RetroDisplayTheme = entries.firstOrNull { it.id == id } ?: VFD_GREEN
+  }
+}
+
+val AmberCrtRetroColors =
+  DefaultRetroColors.copy(
+    statusReady = Color(0xFFFFC145),
+    vfdCenter = Color(0xFF281906),
+    vfdEdge = Color(0xFF0E0801),
+    vfdGlowGreen = Color(0xFFFFB000),
+    vfdTextBloom = Color(0xA6FF9800),
+    vfdDimSegment = Color(0x16FFB000),
+    vfdBadgeBorder = Color(0x77FFB000),
+    vfdRimGlow = Color(0x66FFB000),
+    scientificActiveKey =
+      DefaultRetroColors.scientificActiveKey.copy(
+        faceTop = Color(0xFF78350F),
+        faceBottom = Color(0xFF5C280B),
+        skirt = Color(0xFF381705),
+        text = Color(0xFFFFCA3A),
+      ),
+  )
+
+val CyanVfdRetroColors =
+  DefaultRetroColors.copy(
+    statusReady = Color(0xFF38BDF8),
+    vfdCenter = Color(0xFF082730),
+    vfdEdge = Color(0xFF030F14),
+    vfdGlowGreen = Color(0xFF00F0FF),
+    vfdTextBloom = Color(0xA600D8FF),
+    vfdDimSegment = Color(0x1400F0FF),
+    vfdBadgeBorder = Color(0x6600E5FF),
+    vfdRimGlow = Color(0x6600F0FF),
+    scientificActiveKey =
+      DefaultRetroColors.scientificActiveKey.copy(
+        faceTop = Color(0xFF0E4F6E),
+        faceBottom = Color(0xFF0A3950),
+        skirt = Color(0xFF062130),
+        text = Color(0xFF00F0FF),
+      ),
+  )
+
+val VintageLcdRetroColors =
+  DefaultRetroColors.copy(
+    statusReady = Color(0xFF84CC16),
+    vfdCenter = Color(0xFFAAB984),
+    vfdEdge = Color(0xFF8C9C67),
+    vfdGlowGreen = Color(0xFF1A2413),
+    vfdTextBloom = Color(0x22000000),
+    vfdDimSegment = Color(0x1C1A2413),
+    vfdBadgeBorder = Color(0x881A2413),
+    vfdScanline = Color(0x12000000),
+    vfdInnerShadow = Color(0x55000000),
+    vfdRimGlow = Color(0x665B6940),
+    scientificActiveKey =
+      DefaultRetroColors.scientificActiveKey.copy(
+        faceTop = Color(0xFF4D5D36),
+        faceBottom = Color(0xFF3A4728),
+        skirt = Color(0xFF232B17),
+        text = Color(0xFFD9F0A3),
+      ),
+  )
+
+fun retroColorsFor(theme: RetroDisplayTheme): RetroColors =
+  when (theme) {
+    RetroDisplayTheme.VFD_GREEN -> DefaultRetroColors
+    RetroDisplayTheme.AMBER_CRT -> AmberCrtRetroColors
+    RetroDisplayTheme.CYAN_VFD -> CyanVfdRetroColors
+    RetroDisplayTheme.RETRO_LCD -> VintageLcdRetroColors
+  }
+

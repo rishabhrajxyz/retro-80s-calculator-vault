@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.theme.Rasio80Theme
+import com.example.ui.theme.performRetroHaptic
 
 @Composable
 fun RetroUtilityBar(
@@ -47,6 +48,7 @@ fun RetroUtilityBar(
   modifier: Modifier = Modifier,
 ) {
   val colors = Rasio80Theme.colors
+  val hapticsEnabled = Rasio80Theme.hapticsEnabled
   val view = LocalView.current
   val historyCd = stringResource(R.string.cd_open_history)
   val converterCd = stringResource(R.string.cd_open_converter)
@@ -71,7 +73,7 @@ fun RetroUtilityBar(
           .clickable(
             role = Role.Button,
             onClick = {
-              view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+              view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
               onOpenHistory()
             },
           ),
@@ -106,7 +108,7 @@ fun RetroUtilityBar(
           .clickable(
             role = Role.Switch,
             onClick = {
-              view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+              view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
               onToggleScientificMode()
             },
           ),
@@ -155,7 +157,7 @@ fun RetroUtilityBar(
           .clickable(
             role = Role.Button,
             onClick = {
-              view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+              view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
               onOpenConverter()
             },
           ),

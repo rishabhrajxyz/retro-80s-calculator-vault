@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -52,7 +54,9 @@ import com.example.audio.RetroSoundEffect
 import com.example.calculator.AngleMode
 import com.example.calculator.CalcOperator
 import com.example.ui.theme.Rasio80Theme
+import com.example.ui.theme.RetroDisplayTheme
 import com.example.ui.theme.Vt323FontFamily
+import com.example.ui.theme.performRetroHaptic
 
 @Composable
 fun VfdDisplay(
@@ -65,11 +69,14 @@ fun VfdDisplay(
   onRecallLastResult: () -> Unit,
   onCycleSoundEffect: () -> Unit,
   modifier: Modifier = Modifier,
+  displayTheme: RetroDisplayTheme = RetroDisplayTheme.VFD_GREEN,
+  onCycleDisplayTheme: () -> Unit = {},
   angleMode: AngleMode? = null,
   screenHeight: Dp = 112.dp,
   isTablet: Boolean = false,
 ) {
   val colors = Rasio80Theme.colors
+  val hapticsEnabled = Rasio80Theme.hapticsEnabled
   val view = LocalView.current
   val bezelShape = RoundedCornerShape(if (isTablet) 18.dp else 14.dp)
   val screenShape = RoundedCornerShape(if (isTablet) 10.dp else 8.dp)
@@ -108,39 +115,77 @@ fun VfdDisplay(
           vertical = if (isTablet) 14.dp else 12.dp,
         ),
   ) {
-    // Bezel Status Header: Active 80s/90s SFX Mode (tap to cycle) + READY/ERR
+    // Bezel Status Header: Active 80s/90s SFX Mode + 80s Display Theme switcher + READY/ERR
     val sfxBadgeCd = stringResource(R.string.cd_cycle_sound_effect, activeSoundEffect.displayName)
+    val themeBadgeCd = stringResource(R.string.cd_cycle_display_theme, displayTheme.displayName)
     Row(
       modifier = Modifier.fillMaxWidth().padding(start = 2.dp, end = 2.dp, bottom = 6.dp),
       horizontalArrangement = Arrangement.SpaceBetween,
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      Box(
-        modifier =
-          Modifier
-            .clip(RoundedCornerShape(4.dp))
-            .border(width = 1.dp, color = colors.bezelBorder, shape = RoundedCornerShape(4.dp))
-            .testTag("sfx_mode_button")
-            .semantics { contentDescription = sfxBadgeCd }
-            .clickable(
-              role = Role.Button,
-              onClick = {
-                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                onCycleSoundEffect()
-              },
-            )
-            .padding(horizontal = 6.dp, vertical = 2.dp),
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
       ) {
-        Text(
-          text =
-            stringResource(
-              R.string.sfx_badge_label,
-              activeSoundEffect.id + 1,
-              activeSoundEffect.displayName,
-            ),
-          style = MaterialTheme.typography.labelSmall,
-          color = colors.modelBadgeText,
-        )
+        Box(
+          modifier =
+            Modifier
+              .clip(RoundedCornerShape(4.dp))
+              .border(width = 1.dp, color = colors.bezelBorder, shape = RoundedCornerShape(4.dp))
+              .testTag("sfx_mode_button")
+              .semantics { contentDescription = sfxBadgeCd }
+              .clickable(
+                role = Role.Button,
+                onClick = {
+                  view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
+                  onCycleSoundEffect()
+                },
+              )
+              .padding(horizontal = 6.dp, vertical = 2.dp),
+        ) {
+          Text(
+            text =
+              stringResource(
+                R.string.sfx_badge_label,
+                activeSoundEffect.id + 1,
+                activeSoundEffect.displayName,
+              ),
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.modelBadgeText,
+          )
+        }
+
+        Row(
+          modifier =
+            Modifier
+              .clip(RoundedCornerShape(4.dp))
+              .border(width = 1.dp, color = colors.vfdBadgeBorder, shape = RoundedCornerShape(4.dp))
+              .testTag("display_theme_button")
+              .semantics { contentDescription = themeBadgeCd }
+              .clickable(
+                role = Role.Button,
+                onClick = {
+                  view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
+                  onCycleDisplayTheme()
+                },
+              )
+              .padding(horizontal = 6.dp, vertical = 2.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+          Box(
+            modifier =
+              Modifier
+                .size(6.dp)
+                .clip(CircleShape)
+                .background(displayTheme.previewDot),
+          )
+          Text(
+            text = stringResource(R.string.display_theme_badge, displayTheme.shortLabel),
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.bezelLabel,
+          )
+        }
       }
       Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -302,7 +347,7 @@ fun VfdDisplay(
                   .clickable(
                     role = Role.Button,
                     onClick = {
-                      view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                      view.performRetroHaptic(hapticsEnabled, HapticFeedbackConstants.KEYBOARD_TAP)
                       onRecallLastResult()
                     },
                   )
